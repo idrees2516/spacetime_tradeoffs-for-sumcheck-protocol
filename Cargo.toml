@@ -1,0 +1,156 @@
+[package]
+name = "sumcheck-tradeoffs"
+version = "0.1.0"
+edition = "2021"
+authors = ["Sumcheck Implementation Team"]
+description = "Time-Space Trade-Offs for Sumcheck Protocol - Complete implementation of Baweja et al. (2025)"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/sumcheck-tradeoffs/sumcheck-tradeoffs"
+keywords = ["cryptography", "zero-knowledge", "sumcheck", "polynomial", "proof-systems"]
+categories = ["cryptography", "mathematics", "algorithms"]
+
+[dependencies]
+# Finite field and polynomial arithmetic (arkworks ecosystem)
+ark-ff = { version = "0.4", features = ["parallel", "asm"] }
+ark-poly = { version = "0.4", features = ["parallel"] }
+ark-serialize = { version = "0.4", features = ["derive"] }
+ark-std = { version = "0.4", features = ["parallel"] }
+
+# Cryptographically secure randomness
+rand_chacha = "0.3"
+rand_core = { version = "0.6", features = ["std"] }
+rand = "0.8"
+
+# Parallelization
+rayon = "1.7"
+
+# Error handling
+thiserror = "1.0"
+anyhow = "1.0"
+
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+
+# Logging and debugging
+log = "0.4"
+env_logger = "0.10"
+
+# Memory management and utilities
+num-bigint = "0.4"
+num-traits = "0.2"
+itertools = "0.12"
+
+# Optional features for advanced optimizations
+[dependencies.ark-bls12-381]
+version = "0.4"
+optional = true
+
+[dependencies.ark-bn254]
+version = "0.4"
+optional = true
+
+[dev-dependencies]
+# Benchmarking
+criterion = { version = "0.5", features = ["html_reports"] }
+
+# Property-based testing
+proptest = "1.4"
+quickcheck = "1.0"
+
+# Additional testing utilities
+approx = "0.5"
+hex = "0.4"
+ark-test-curves = "0.4"
+
+[features]
+default = ["std", "parallel"]
+std = ["ark-ff/std", "ark-poly/std", "ark-serialize/std", "ark-std/std"]
+parallel = ["ark-ff/parallel", "ark-poly/parallel", "ark-std/parallel", "rayon"]
+asm = ["ark-ff/asm"]
+bls12-381 = ["ark-bls12-381"]
+bn254 = ["ark-bn254"]
+
+# Security features
+constant-time = []
+side-channel-resistance = ["constant-time"]
+
+# Performance features
+simd = []
+gpu = []
+
+# Development features
+debug-assertions = []
+extensive-tests = []
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+
+[profile.bench]
+opt-level = 3
+lto = true
+codegen-units = 1
+debug = true
+
+[profile.dev]
+opt-level = 0
+debug = true
+overflow-checks = true
+
+[[bench]]
+name = "multilinear_sc_bench"
+harness = false
+
+[[bench]]
+name = "product_sc_bench"
+harness = false
+
+[[bench]]
+name = "mixed_sc_bench"
+harness = false
+
+[[bench]]
+name = "lower_bound_bench"
+harness = false
+
+[[bench]]
+name = "commitment_bench"
+harness = false
+
+[[bench]]
+name = "memory_bench"
+harness = false
+
+[[bench]]
+name = "scaling_bench"
+harness = false
+
+[[bench]]
+name = "reproduction_bench"
+harness = false
+
+[[example]]
+name = "basic_sumcheck"
+path = "examples/basic_sumcheck.rs"
+
+[[example]]
+name = "multilinear_sumcheck"
+path = "examples/multilinear_sumcheck.rs"
+
+[workspace]
+members = [
+    ".",
+]
+
+# Workspace-level dependencies for consistency
+[workspace.dependencies]
+ark-ff = { version = "0.4", features = ["parallel", "asm"] }
+ark-poly = { version = "0.4", features = ["parallel"] }
+ark-serialize = { version = "0.4", features = ["derive"] }
+ark-std = { version = "0.4", features = ["parallel"] }
+rand_chacha = "0.3"
+rand_core = { version = "0.6", features = ["std"] }
+rayon = "1.7"
+criterion = { version = "0.5", features = ["html_reports"] }
