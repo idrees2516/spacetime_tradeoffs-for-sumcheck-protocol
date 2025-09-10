@@ -1522,7 +1522,72 @@ impl<F: SumcheckField> MultilinearSumcheckProver<F> {
             let b2_s = F::to_binary_representation(b2_s_int, (j_prime - 1).min(stage_length));
             
             // Compute Lagrange coefficient χ_b2^(s)(r2^(s), X)
-            // For simplicity, use a linear approximation
+            // Compute Lagrange coefficient χ_b2^(s)(r2^(s), X) for both X=0 and X=1
+            for x_val in 0..=1 {
+                let x = F::from(x_val as u64);
+                let mut lagrange_coeff = F::one();
+                
+                // Get stage-specific challenges r2^(s) for current stage
+                let stage_start_round = (stage - 1) * self.config.stage_length;
+                let stage_challenges: Vec<F> = self.state.challenges.iter()
+                    .skip(stage_start_round)
+                    .take(j_prime - 1)
+                    .copied()
+                    .collect();
+                
+                // Compute χ_b2^(s)(r2^(s), X) = ∏_(i=1)^(j'-1) [b2s[i] * r_i + (1-b2s[i]) * (1-r_i)]
+                // For the current variable (position j'-1), use X instead of a fixed challenge
+                for (i, &bit_val) in b2s.iter().enumerate() {
+                    let term = if i == j_prime - 2 && j_prime > 1 {
+                        // Current variable: use X
+                        if bit_val == F::one() { x } else { F::one() - x }
+                    } else if i < stage_challenges.len() {
+                        // Previous variables: use corresponding challenge
+                        let challenge = stage_challenges[i];
+                        if bit_val == F::one() { challenge } else { F::one() - challenge }
+                    } else {
+                        // No challenge available yet (shouldn't happen in correct implementation)
+                        F::one()
+                    };
+                    lagrange_coeff *= term;
+                }
+                
+                // Compute partial sum difference [PS^(s)[b2^(s),1] - PS^(s)[b2^(s),0]]
+                let remaining_bits = self.config.stage_length - j_prime;
+                let ps_diff = if remaining_bits == 0 {
+                    // No remaining bits: use partial sum directly
+                    if b2s_int < partial_sums.len() {
+                        partial_sums[b2s_int].element
+                    } else {
+                        F::zero()
+                    }
+                } else {
+                    // Compute difference PS^(s)[b2^(s),1] - PS^(s)[b2^(s),0]
+                    let base_index = b2s_int << remaining_bits;
+                    let index_0 = base_index; // b2^(e) = 0...0
+                    let index_1 = base_index | ((1 << remaining_bits) - 1); // b2^(e) = 1...1
+                    
+                    let ps_1 = if index_1 < partial_sums.len() {
+                        partial_sums[index_1].element
+                    } else {
+                        F::zero()
+                    };
+                    
+                    let ps_0 = if index_0 < partial_sums.len() {
+                        partial_sums[index_0].element
+                    } else {
+                        F::zero()
+                    };
+                    
+                    ps_1 - ps_0
+                };
+                
+                // Add contribution to polynomial coefficient
+                coefficients[x_val] += lagrange_coeff * ps_diff;
+                
+                // Update field operations count
+                self.performance.overall_performance.total_field_operations += 3; // multiply, subtract, add
+            }
             let lagrange_coeff_0 = F::one(); // Coefficient of constant term
             let lagrange_coeff_1 = F::from((b2_s_int + 1) as u64); // Coefficient of X term
             
