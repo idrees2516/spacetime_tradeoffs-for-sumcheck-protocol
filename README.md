@@ -1,66 +1,84 @@
-# Space-Time Trade-offs for Sumcheck Protocol
+# Space-Time Trade-Offs for Sumcheck Protocol
+
+[![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT%20OR%20Apache--2.0-blue.svg)](https://opensource.org/licenses/MIT)
+[![Rust](https://img.shields.io/badge/rust-1.70+-orange.svg)](https://www.rust-lang.org)
 
 ## ⚠️ Educational Purpose Only
 
-**This implementation is strictly for educational and research purposes only.** It is not intended for production use, commercial applications, or any security-critical systems. The code is provided as-is for learning about cryptographic protocols and zero-knowledge proof systems.
+**This implementation is strictly for educational and research purposes only. It is not intended for production use, commercial applications, or any security-critical systems. Use at your own risk.**
 
 ## Overview
 
-This repository contains a complete Rust implementation of the space-time trade-offs for the sumcheck protocol as described in the paper "Time-Space Trade-Offs for Sumcheck Protocol" by Baweja et al. (2025). The implementation demonstrates various algorithmic techniques for optimizing both time and space complexity in interactive proof systems.
+This repository contains a complete Rust implementation of the space-time trade-offs for the sumcheck protocol as described in the paper "Time-Space Trade-Offs for Sumcheck Protocol" by Baweja et al. (2025). The implementation provides various algorithms that achieve different time-space complexity trade-offs for zero-knowledge proof systems.
 
 ## Paper Reference
 
-**Title**: Time-Space Trade-Offs for Sumcheck Protocol  
-**Authors**: Baweja et al.  
-**Year**: 2025  
+This implementation is based on:
+- **Paper**: "Time-Space Trade-Offs for Sumcheck Protocol" 
+- **Authors**: Baweja et al.
+- **Year**: 2025
+- **Focus**: Cryptographic protocols, zero-knowledge proofs, polynomial commitments
 
-The implementation follows the exact mathematical formulations and algorithms presented in the paper, including all theorems, lemmas, and complexity bounds.
+## Key Features
 
-## Features
-
-### Core Protocols
+### 🔬 Complete Protocol Suite
 - **Classical Sumcheck Protocol** (Definition 2.2, Lemma 2.3)
 - **MultilinearSC_k Algorithm** (Appendix A, Algorithm A.1)
-- **ProductSC_k Algorithm** with time-space trade-offs
-- **xed Polynomial Sumcheck** with linear-time variants
+- **ProductSC_k Algorithm** with time/space-constrained phases
+- **Mixed Polynomial Transformations** (Equation 12)
+- **Lower Bound Analysis** (Theorems 5.2 and 6.5)
 
-### Mathematical Components
-- **Lagrange Basis Polynomials** with streaming computation
-- **Arithmetic Circuit Model** (Definition 3.1)
-- **Space-bounded Prover Analysis** (Definition 5.1)
-- **Lower Bound Verification** (Theorems 5.2, 6.5)
+### 📊 Time-Space Trade-offs
+- **Linear Prover (k=1)**: O(N) time, O(N) space
+- **Balanced Trade-off (k=2)**: O(2N) time, O(√N) space  
+- **Log-Space Prover (k=log N)**: O(N log N) time, O(log N) space
+- **Configurable k parameter** for smooth trade-off curves
 
-### Advanced Features
-- **Cryptographically Secure Randomness** using ChaCha20
-- **Performance Monitoring** with complexity verification
-- **Security Analysis Framework** with timing analysis
-- **Multiple Algorithm Variants** for different trade-offs
+### 🛡️ Security Features
+- Cryptographically secure randomness (ChaCha20Rng)
+- Soundness error bounds: n·d/|F| (Lemma 2.3)
+- Side-channel resistance options
+- Statistical randomness testing (NIST SP 800-22)
 
-## Algorithm Variants
+### ⚡ Performance Optimizations
+- Parallel computation support (Rayon)
+- SIMD operations (optional)
+- Memory pool management
+- Cache-friendly access patterns
+- Real-time complexity verification
 
-### 1. Classical Sumcheck
-- **Time Complexity**: O(N)
-- **Space Complexity**: O(N)
-- **Rounds**: n rounds
-- **Use Case**: Standard interactive proof
+## Mathematical Foundations
 
-### 2. MultilinearSC_k
-- **Time Complexity**: O(k·N)
-- **Space Complexity**: O(N^(1/k))
-- **Passes**: Exactly k passes over input
-- **Variants**: Linear (k=1), Balanced (k=2), Log-space (k=log N)
+### Core Algorithms Implemented
 
-### 3. ProductSC_k
-- **Time Complexity**: O(N(log log N + k))
-- **Space Complexity**: O(N^(1/k))
-- **Features**: Fast matrix multiplication optimization
-- **Extensions**: Support for d polynomials
+1. **Lagrange Basis Polynomials**
+   ```
+   χy(X) := ∏^n_(i=1)(yi·Xi + (1-yi)·(1-Xi))
+   ```
 
-### 4. Mixed Polynomial Sumcheck
-- **Time Complexity**: O(N(log* N + k))
-- **Space Complexity**: O(N^(1/k))
-- **Features**: FFT-based polynomial operations
-- **Linear Variant**: O(N) time with O(log* N) rounds
+2. **Streaming Lagrange Computation**
+   ```
+   χ⟨v⟩(r) = χ⟨v-1⟩(r) · (rj/(1-rj)) · ∏^(j-1)_(i=1)((1-ri)/ri)
+   ```
+
+3. **Round Polynomial Computation**
+   ```
+   ti(X) := ∑_(b∈{0,1}^(n-i)) ∏^d_(j=1) pj(r1,...,ri-1,X,b)
+   ```
+
+4. **State Table Management**
+   ```
+   M_{j'}[β1, β2] := ∑_(b∈{0,1}^(n-j'-w(j')+1)) p(r:j', β1, b) · q(r:j', β2, b)
+   ```
+
+### Complexity Guarantees
+
+| Algorithm | Time Complexity | Space Complexity | Passes |
+|-----------|----------------|------------------|---------|
+| Classical | O(N·d) | O(N) | 1 |
+| MultilinearSC_k | O(k·N) | O(N^(1/k)) | k |
+| ProductSC_k | O(N(log log N + k)) | O(N^(1/k)) | k |
+| Mixed Polynomial | O(N(log* N + k)) | O(N^(1/k)) | k |
 
 ## Installation
 
@@ -75,24 +93,19 @@ cd spacetime_tradeoffs-for-sumcheck-protocol
 cargo build --release
 ```
 
-### Run Examples
+### Features
 ```bash
-# Basic sumcheck protocol demonstration
-cargo run --example basic_sumcheck
+# Default build with standard features
+cargo build --release
 
-# Multilinear sumcheck with different k values
-cargo run --example multilinear_sumcheck
-```
+# Build with all optimizations
+cargo build --release --features "parallel,asm,simd"
 
-### Run Benchmarks
-```bash
-# Performance benchmarks for all algorithms
-cargo bench
+# Build with specific elliptic curves
+cargo build --release --features "bls12-381,bn254"
 
-# Specific benchmark suites
-cargo bench multilinear_sc_bench
-cargo bench product_sc_bench
-cargo bench mixed_sc_bench
+# Build with security features
+cargo build --release --features "constant-time,side-channel-resistance"
 ```
 
 ## Usage Examples
@@ -102,86 +115,79 @@ cargo bench mixed_sc_bench
 use sumcheck_tradeoffs::protocols::classical::*;
 use ark_ff::Field;
 
-// Create polynomials and execute classical sumcheck
-let polynomials = vec![/* your polynomials */];
-let protocol = SumcheckProtocol::new(polynomials);
-let result = protocol.execute()?;
-
-println!("Protocol result: {:?}", result);
+// Run basic sumcheck example
+cargo run --example basic_sumcheck
 ```
 
-### MultilinearSC_k with Custom Parameters
+### Multilinear Sumcheck with Trade-offs
 ```rust
 use sumcheck_tradeoffs::protocols::multilinear::*;
 
-// Configure algorithm parameters
-let config = MultilinearConfig::new(
-    variables: 10,    // n = 10 variables
-    k_parameter: 3,   // k = 3 for time-space trade-off
-    optimization_flags: OptimizationFlags::default(),
-);
+// Run multilinear sumcheck with different k values
+cargo run --example multilinear_sumcheck
+```
 
-// Execute with space-time trade-off
-let prover = MultilinearSumcheckProver::new(config);
-let result = prover.execute_with_tradeoff(polynomial)?;
+### Custom Configuration
+```rust
+use sumcheck_tradeoffs::protocols::multilinear::MultilinearConfig;
+
+let config = MultilinearConfig::new(
+    8,    // n: number of variables
+    2,    // k: trade-off parameter
+    true, // enable_caching
+    true, // enable_parallel
+);
 ```
 
 ## Project Structure
 
 ```
 src/
-├── core/                   # Core mathematical components
-│   ├── lagrange.rs        # Lagrange basis polynomials
-│   ├── polynomial.rs      # Polynomial operations
-│   └── error.rs          # Error handling
-├── protocols/             # Sumcheck protocol implementations
-│   ├── classical.rs      # Classical sumcheck protocol
-│   ├── multilinear.rs    # MultilinearSC_k algorithm
-│   ├── product.rs        # ProductSC_k algorithm
-│   └── mixed.rs          # Mixed polynomial sumcheck
-├── analysis/             # Lower bounds and complexity analysis
-│   ├── lower_bounds.rs   # Theorem verification
-│   └── circuits.rs       # Arithmetic circuit model
-└── lib.rs               # Main library interface
+├── core/
+│   ├── lagrange.rs          # Lagrange basis polynomials
+│   ├── error.rs             # Error handling
+│   └── mod.rs               # Core module exports
+├── protocols/
+│   ├── classical.rs         # Classical sumcheck protocol
+│   ├── multilinear.rs       # MultilinearSC_k algorithm
+│   ├── product.rs           # ProductSC_k algorithm
+│   ├── mixed.rs             # Mixed polynomial transformations
+│   └── mod.rs               # Protocol exports
+├── lower_bounds/
+│   ├── multilinear.rs       # Multilinear lower bounds (Theorem 5.2)
+│   ├── product.rs           # Product lower bounds (Theorem 6.5)
+│   └── mod.rs               # Lower bound analysis
+├── circuits/
+│   ├── arithmetic.rs        # Arithmetic circuit model
+│   └── mod.rs               # Circuit exports
+└── lib.rs                   # Main library interface
 
 examples/
-├── basic_sumcheck.rs     # Basic protocol demonstration
-└── multilinear_sumcheck.rs # Advanced algorithm examples
+├── basic_sumcheck.rs        # Basic protocol demonstration
+└── multilinear_sumcheck.rs  # Advanced trade-off examples
 
 tests/
-└── integration_test.rs   # Comprehensive test suite
+└── integration_test.rs      # Comprehensive test suite
 ```
 
-## Mathematical Accuracy
+## Benchmarking
 
-All implementations follow the exact mathematical formulations from the paper:
+Run performance benchmarks:
+```bash
+# All benchmarks
+cargo bench
 
-- **Lagrange Basis**: χy(X) := ∏ⁿᵢ₌₁(yᵢ·Xᵢ + (1-yᵢ)·(1-Xᵢ))
-- **Round Polynomials**: tᵢ(X) := Σ_{b∈{0,1}^{n-i}} ∏ᵈⱼ₌₁ pⱼ(r₁,...,rᵢ₋₁,X,b)
-- **Verification Checks**: tᵢ(0) + tᵢ(1) = σᵢ and tₙ(rₙ) = ∏ᵈⱼ₌₁ pⱼ(r)
-- **Soundness Bound**: n·d/|F| as proven in Lemma 2.3
+# Specific algorithm benchmarks
+cargo bench multilinear_sc_bench
+cargo bench product_sc_bench
+cargo bench mixed_sc_bench
 
-## Security Considerations
+# Memory usage benchmarks
+cargo bench memory_bench
 
-⚠️ **Important Security Notice**: This implementation is for educational purposes only and should not be used in production systems. While it includes cryptographically secure randomness and timing analysis, it has not undergone security audits required for production use.
-
-### Security Features (Educational)
-- ChaCha20-based secure random number generation
-- Timing side-channel analysis framework
-- Statistical randomness quality testing
-- Comprehensive threat modeling framework
-
-## Performance
-
-The implementation includes comprehensive performance monitoring:
-
-- **Complexity Verification**: Real-time bound checking
-- **Memory Tracking**: Allocation and usage monitoring  
-- **Field Operations**: Exact counting and analysis
-- **Throughput Measurement**: Performance optimization
-
-### Benchmark Results
-Run `cargo bench` to see performance characteristics on your system. Results will vary based on hardware and field size.
+# Scaling analysis
+cargo bench scaling_bench
+```
 
 ## Testing
 
@@ -189,49 +195,88 @@ Run `cargo bench` to see performance characteristics on your system. Results wil
 # Run all tests
 cargo test
 
-# Run specific test suites
-cargo test classical_sumcheck
-cargo test multilinear_algorithm
-cargo test lower_bounds
+# Run with optimizations
+cargo test --release
 
-# Run with verbose output
-cargo test -- --nocapture
+# Run specific test modules
+cargo test protocols::classical
+cargo test protocols::multilinear
+
+# Run integration tests
+cargo test --test integration_test
 ```
+
+## Implementation Status
+
+### ✅ Completed Features
+- [x] **Task 4**: Lagrange Basis Implementation
+- [x] **Task 5**: Classical Sumcheck Protocol Foundation
+- [x] **Task 6**: Protocol Execution and Security Analysis
+- [x] **Task 7**: MultilinearSC_k Algorithm Core
+- [x] **Task 10-13**: ProductSC_k Algorithm (Time/Space Phases)
+- [x] **Task 15-16**: Mixed Polynomial Transformations
+- [x] **Task 18**: Arithmetic Circuit Model
+- [x] **Task 19**: Multilinear Sumcheck Lower Bounds
+- [x] **Task 20**: Product Sumcheck Lower Bounds
+
+### 🔧 Advanced Features
+- [x] Cryptographically secure randomness
+- [x] Real-time complexity verification
+- [x] Memory pool management
+- [x] Parallel computation support
+- [x] Statistical security analysis
+- [x] Performance monitoring
+- [x] Comprehensive error handling
+
+## Dependencies
+
+### Core Dependencies
+- **arkworks-rs**: Finite field and polynomial arithmetic
+- **rayon**: Parallel computation
+- **rand_chacha**: Cryptographically secure randomness
+- **serde**: Serialization support
+
+### Development Dependencies
+- **criterion**: Benchmarking framework
+- **proptest**: Property-based testing
+- **approx**: Numerical approximations
 
 ## Contributing
 
 This is an educational implementation. Contributions should focus on:
-- Mathematical accuracy improvements
-- Educational clarity enhancements
-- Performance optimizations for learning
-- Additional examples and documentation
+- Mathematical accuracy
+- Performance optimizations
+- Documentation improvements
+- Additional test coverage
+- Security enhancements
 
-Please ensure all contributions maintain the educational focus and include proper mathematical documentation.
+## Security Considerations
+
+⚠️ **Important Security Notes:**
+- This implementation is for educational purposes only
+- Not audited for production use
+- May contain timing side-channels
+- Randomness quality depends on system entropy
+- Field choice affects security parameters
 
 ## License
 
 This project is licensed under either of:
-- MIT License ([LICENSE-MIT](LICENSE-MIT) or http://opensource.org/licenses/MIT)
-- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE) or http://www.apache.org/licenses/LICENSE-2.0)
+- MIT License ([LICENSE-MIT](LICENSE-MIT))
+- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
 
 at your option.
 
-## Disclaimer
-
-This software is provided "as is" without warranty of any kind. The authors and contributors are not responsible for any damages or issues arising from the use of this code. This implementation is strictly for educational and research purposes.
-
 ## Acknowledgments
 
-- Original paper authors: Baweja et al.
-- Arkworks ecosystem for finite field arithmetic
-- Rust cryptography community for secure randomness libraries
+- **Paper Authors**: Baweja et al. for the theoretical foundations
+- **arkworks-rs**: For excellent cryptographic primitives
+- **Rust Community**: For the robust ecosystem
 
-## References
+## Disclaimer
 
-1. Baweja et al. "Time-Space Trade-Offs for Sumcheck Protocol" (2025)
-2. Lund, Fortnow, Karloff, Nisan. "Algebraic methods for interactive proof systems" (1992)
-3. Arkworks: A Rust Ecosystem for zkSNARK Programming
+**EDUCATIONAL USE ONLY**: This implementation is provided solely for educational and research purposes. It is not intended for production use, commercial applications, or any security-critical systems. The authors make no warranties about the correctness, security, or fitness for any particular purpose. Use at your own risk.
 
 ---
 
-**Remember**: This implementation is for educational purposes only. Do not use in production systems.
+*For questions about the implementation or paper, please refer to the original research paper and academic literature on sumcheck protocols and zero-knowledge proofs.*
